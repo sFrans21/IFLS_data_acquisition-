@@ -1,0 +1,12 @@
+# Runtime-only deps for the API (root requirements.txt also has torch/chromadb, too heavy for a free host)
+fastapi==0.135.2
+uvicorn==0.42.0
+pydantic==2.12.5
+joblib==1.5.3
+numpy==2.4.3
+pandas==3.0.1
+scikit-learn==1.8.0
+xgboost==3.2.0
+shap==0.51.0
+openai==2.36.0
+python-dotenv==1.2.2
