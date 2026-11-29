@@ -75,7 +75,7 @@ import json
 
 # 1. Tentukan Path
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "xgboost_hipertensi_model.pkl")
+MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "catboost_hipertensi_model.pkl")
 IMPUTE_PATH = os.path.join(BASE_DIR, "models", "saved_models", "imputation_values.json")
 
 # 2. Load Model & JSON Imputasi 
@@ -115,7 +115,7 @@ def get_top_risk_factors(input_dict: dict, top_n: int = 3) -> dict:
     df_input = df_input[training_features]
     
     # C. Kalkulasi SHAP Values
-    # [FIX UTAMA]: Gunakan .to_numpy() agar C++ XGBoost tidak error membaca dimensi DataFrame
+    # .to_numpy(): urutan kolom sudah dikunci di atas
     shap_values = explainer.shap_values(df_input.to_numpy())
     
     # D. Ekstraksi dan Pengurutan Fitur

@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 # Import fungsi sakti lu yang barusan kelar
 from backend.services.analysis_service import run_full_clinical_analysis
@@ -25,15 +26,22 @@ app.add_middleware(
 # ==========================================
 # DEFINISI PAYLOAD (Validasi Data Otomatis)
 # ==========================================
+Biner = Literal[0, 1]
+
+# 12 fitur, nama & urutan = feature_names model CatBoost
 class PatientPayload(BaseModel):
-    age: float
-    is_female: int
-    bmi: float
-    is_smoker: int
-    has_diabetes: int
-    has_high_cholesterol: int
-    sleep_quality: float
-    sleep_disturbance: float
+    age: float = Field(ge=0, le=120)
+    is_female: Biner
+    bmi: float = Field(gt=0, le=100)
+    has_tobacco: Biner
+    has_diabetes: Biner
+    has_high_cholesterol: Biner
+    has_kidney_disease: Biner
+    has_stroke: Biner
+    has_fried_food: Biner
+    has_noodles: Biner
+    has_fast_food: Biner
+    active_status: Biner
 
 # ==========================================
 # ENDPOINT UTAMA
@@ -41,12 +49,12 @@ class PatientPayload(BaseModel):
 @app.post("/api/v1/analyze", tags=["Clinical Analysis"])
 async def analyze_patient(patient_data: PatientPayload):
     """
-    Endpoint menerima 8 fitur pasien dari Frontend,
+    Endpoint menerima 12 fitur pasien dari Frontend,
     lalu menjalankan Prediksi ML, Analisis SHAP, dan Narasi Groq LLM.
     """
     try:
         # Ubah data dari Pydantic Model menjadi Dictionary biasa
-        patient_dict = patient_data.dict()
+        patient_dict = patient_data.model_dump()
         
         # Eksekusi pipa integrasi lu!
         result = run_full_clinical_analysis(patient_dict)

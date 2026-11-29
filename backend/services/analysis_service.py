@@ -98,11 +98,15 @@ if __name__ == "__main__":
         "age": 45,
         "is_female": 0,
         "bmi": 28.5,
-        "is_smoker": 1,
+        "has_tobacco": 1,
         "has_diabetes": 0,
         "has_high_cholesterol": 1,
-        "sleep_quality": 2.0,
-        "sleep_disturbance": 1
+        "has_kidney_disease": 0,
+        "has_stroke": 0,
+        "has_fried_food": 1,
+        "has_noodles": 1,
+        "has_fast_food": 0,
+        "active_status": 0
     }
     
     print("\n--- MENJALANKAN INTEGRASI FULL BACKEND ---")

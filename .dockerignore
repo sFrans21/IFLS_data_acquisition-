@@ -1,0 +1,5 @@
+**/__pycache__
+backend/.env
+backend/chroma_db
+backend/chrom_db
+backend/data

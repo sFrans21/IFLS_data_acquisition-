@@ -5,7 +5,7 @@
 # # 1. Tentukan Path ke file .pkl
 # BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # # MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "logistic_regression_model.pkl")
-# MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "xgboost_hipertensi_model.pkl")
+# MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "catboost_hipertensi_model.pkl")
 
 # SCALER_PATH = os.path.join(BASE_DIR, "models", "saved_models", "standard_scaler.pkl")
 
@@ -64,7 +64,7 @@ import pandas as pd
 
 # 1. Tentukan Path (SAMA seperti di xai_service.py)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "xgboost_hipertensi_model.pkl")
+MODEL_PATH = os.path.join(BASE_DIR, "models", "saved_models", "catboost_hipertensi_model.pkl")
 IMPUTE_PATH = os.path.join(BASE_DIR, "models", "saved_models", "imputation_values.json")
 
 # 2. Load Model & nilai imputasi (TANPA scaler)
@@ -77,7 +77,7 @@ try:
     
     with open(IMPUTE_PATH, "r") as f:
         imputation_values = json.load(f)
-    print("[ML Service] Model XGBoost & imputasi berhasil dimuat!")
+    print("[ML Service] Model CatBoost & imputasi berhasil dimuat!")
 except Exception as e:
     print(f"[ML Service] GAGAL memuat model: {e}")
     model = None
@@ -100,6 +100,6 @@ def predict_risk(input_dict: dict) -> float:
     # D. Urutkan kolom persis seperti saat training
     df_input = df_input[training_features]
 
-    # E. Prediksi (pakai .to_numpy(), TANPA scaler — sama seperti xai_service.py)
+    # E. Prediksi (TANPA scaler — sama seperti xai_service.py)
     probability = model.predict_proba(df_input.to_numpy())[0][1]
     return float(probability)

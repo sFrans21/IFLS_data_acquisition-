@@ -6,7 +6,7 @@ joblib==1.5.3
 numpy==2.4.3
 pandas==3.0.1
 scikit-learn==1.8.0
-xgboost==3.2.0
+catboost==1.2.10
 shap==0.51.0
 openai==2.36.0
 python-dotenv==1.2.2

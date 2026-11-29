@@ -1,10 +1,14 @@
 {
-    "age": 40.0,
-    "is_female": 0,
-    "bmi": 23.0,
-    "is_smoker": 0,
+    "age": 37.0,
+    "is_female": 1,
+    "bmi": 22.86,
+    "has_tobacco": 0,
     "has_diabetes": 0,
     "has_high_cholesterol": 0,
-    "sleep_quality": 3.0,
-    "sleep_disturbance": 0
+    "has_kidney_disease": 0,
+    "has_stroke": 0,
+    "has_fried_food": 1,
+    "has_noodles": 1,
+    "has_fast_food": 0,
+    "active_status": 1
 }

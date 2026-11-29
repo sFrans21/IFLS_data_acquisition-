@@ -726,12 +726,12 @@ Prinsip anti-halusinasi / anti-misinformasi:
   - Persentase kontribusi = share lokal |shap_i| / sum_j |shap_j| (satuan
     log-odds, ruang aditif SHAP), dikategorikan dengan ambang 50/25/10/3.
   - Setiap fitur diberi TINGKAT KEANDALAN (Tier A/B/C). Fitur yang polanya
-    berlawanan dengan bukti medis (is_smoker) di-override: teks fakta selalu
+    berlawanan dengan bukti medis (mis. has_tobacco) di-override: teks fakta selalu
     menyatakan kebenaran medis, dan arah "protektif" yang keliru TIDAK PERNAH
     ditampilkan ke pasien.
   - Saran gaya hidup dipicu oleh KONDISI KLINIS nyata pasien (mis. IMT >= 25,
-    perokok), bukan oleh tanda SHAP -- sehingga saran berhenti merokok tetap
-    muncul untuk perokok meski SHAP model menandainya "protektif".
+    pengguna tembakau), bukan oleh tanda SHAP -- sehingga saran berhenti merokok tetap
+    muncul untuk pengguna tembakau meski SHAP model menandainya "protektif".
 """
 
 import os
@@ -775,11 +775,15 @@ NAME_MAP = {
     'age': 'usia',
     'is_female': 'jenis kelamin',
     'bmi': 'indeks massa tubuh (IMT)',
-    'is_smoker': 'kebiasaan merokok',
+    'has_tobacco': 'konsumsi tembakau',
     'has_diabetes': 'riwayat diabetes',
     'has_high_cholesterol': 'riwayat kolesterol tinggi',
-    'sleep_quality': 'kualitas tidur',
-    'sleep_disturbance': 'gangguan tidur',
+    'has_kidney_disease': 'riwayat penyakit ginjal',
+    'has_stroke': 'riwayat stroke',
+    'has_fried_food': 'konsumsi gorengan',
+    'has_noodles': 'konsumsi mi instan',
+    'has_fast_food': 'konsumsi makanan cepat saji',
+    'active_status': 'aktivitas fisik',
 }
 
 # Fitur yang tidak dapat diubah (hanya diakui, tidak dijadikan target saran).
@@ -795,10 +799,12 @@ AMBANG_NETRAL = {"age": 43.0, "bmi": 24.0}
 #   A = arah model searah & konsisten dengan bukti medis  -> fakta penuh
 #   B = magnitudo kecil / arah spesifik-model              -> fakta di-hedge
 #   C = arah model BERLAWANAN dengan bukti medis           -> override fakta
+# Arah dicek dari rata-rata SHAP CatBoost pada data latih (train_hipertensi.csv).
 TIER = {
     'age': 'A', 'bmi': 'A', 'has_diabetes': 'A', 'has_high_cholesterol': 'A',
-    'is_female': 'B', 'sleep_quality': 'B', 'sleep_disturbance': 'B',
-    'is_smoker': 'C',
+    'has_stroke': 'A', 'active_status': 'A',
+    'is_female': 'B', 'has_noodles': 'B',
+    'has_tobacco': 'C', 'has_kidney_disease': 'C', 'has_fried_food': 'C', 'has_fast_food': 'C',
 }
 
 # Teks #2 (alasan berbasis fakta). Dipilih oleh TANDA SHAP untuk Tier A,
@@ -820,19 +826,33 @@ FAKTA_MEDIS = {
         'naik': "Kolesterol tinggi meningkatkan risiko hipertensi karena mendorong pengerasan dan penyempitan pembuluh darah (aterosklerosis).",
         'turun': "Kadar kolesterol yang normal mendukung kelancaran aliran darah dan kendali tekanan darah.",
     },
+    'has_stroke': {
+        'naik': "Riwayat stroke berkaitan erat dengan hipertensi karena keduanya mencerminkan kerusakan dan beban tinggi pada pembuluh darah.",
+        'turun': "Tidak adanya riwayat stroke merupakan kondisi yang menguntungkan bagi kesehatan pembuluh darah.",
+    },
+    'active_status': {
+        'naik': "Kurangnya aktivitas fisik meningkatkan risiko hipertensi karena jantung dan pembuluh darah menjadi kurang terlatih.",
+        'turun': "Aktivitas fisik sedang hingga berat yang teratur membantu menjaga tekanan darah tetap terkendali.",
+    },
     # Tier B -- hedge, tanpa klaim sebab-akibat yang kuat.
     'is_female': {
         'hedge': "Pola risiko hipertensi menurut jenis kelamin bervariasi menurut usia dan status hormonal, sehingga tidak dijadikan dasar rekomendasi.",
     },
-    'sleep_quality': {
-        'hedge': "Kaitan kualitas tidur dengan tekanan darah pada data ini belum konsisten dengan literatur, sehingga tidak dijadikan klaim sebab-akibat.",
-    },
-    'sleep_disturbance': {
-        'hedge': "Gangguan tidur dikaitkan dengan tekanan darah pada sebagian literatur, namun pada model ini pengaruhnya kecil sehingga disampaikan secara berhati-hati.",
+    'has_noodles': {
+        'hedge': "Mi instan umumnya tinggi garam (natrium) yang dikaitkan dengan tekanan darah, namun pada model ini pengaruhnya kecil sehingga disampaikan secara berhati-hati.",
     },
     # Tier C -- override: SELALU nyatakan fakta medis yang benar.
-    'is_smoker': {
-        'override': "Menjadi perokok aktif maupun mantan perokok cenderung meningkatkan risiko hipertensi karena nikotin menyempitkan pembuluh darah serta meningkatkan tekanan dan kekakuan arteri.",
+    'has_tobacco': {
+        'override': "Konsumsi tembakau, baik aktif maupun di masa lalu, cenderung meningkatkan risiko hipertensi karena nikotin menyempitkan pembuluh darah serta meningkatkan tekanan dan kekakuan arteri.",
+    },
+    'has_kidney_disease': {
+        'override': "Penyakit ginjal dan hipertensi saling memperburuk karena ginjal berperan penting dalam mengatur cairan tubuh dan tekanan darah.",
+    },
+    'has_fried_food': {
+        'override': "Konsumsi gorengan yang sering, karena tinggi lemak jenuh dan garam, cenderung meningkatkan risiko hipertensi dan gangguan pembuluh darah.",
+    },
+    'has_fast_food': {
+        'override': "Makanan cepat saji umumnya tinggi garam dan lemak sehingga konsumsi yang sering cenderung meningkatkan risiko hipertensi.",
     },
 }
 
@@ -885,14 +905,12 @@ def _deskripsi_nilai(fitur: str, pf: dict) -> str:
         return f"sebesar {v:.1f} yang tergolong {klasifikasi_bmi(v)},"
     if fitur == 'is_female':
         return "(laki-laki)" if v == 0 else "(perempuan)" if v == 1 else ""
-    if fitur == 'is_smoker':
-        return "(perokok)" if v == 1 else "(bukan perokok)" if v == 0 else ""
-    if fitur == 'has_diabetes':
+    if fitur in ('has_diabetes', 'has_high_cholesterol', 'has_kidney_disease', 'has_stroke'):
         return "(ada riwayat)" if v == 1 else "(tidak ada riwayat)" if v == 0 else ""
-    if fitur == 'has_high_cholesterol':
-        return "(ada riwayat)" if v == 1 else "(tidak ada riwayat)" if v == 0 else ""
-    if fitur in ('sleep_quality', 'sleep_disturbance') and v is not None:
-        return f"(skor {int(round(v))} dari 5)"
+    if fitur in ('has_tobacco', 'has_fried_food', 'has_noodles', 'has_fast_food'):
+        return "(ya)" if v == 1 else "(tidak)" if v == 0 else ""
+    if fitur == 'active_status':
+        return "(aktif)" if v == 1 else "(kurang aktif)" if v == 0 else ""
     return ""
 
 
@@ -900,7 +918,7 @@ def _teks_fakta(fitur: str, shap_val: float, persen: float) -> str:
     """Teks #2 sesuai tier + tanda SHAP + guardrail magnitudo."""
     tier = TIER.get(fitur, 'B')
 
-    # Tier C: is_smoker -> selalu fakta benar (override), abaikan tanda SHAP.
+    # Tier C -> selalu fakta benar (override), abaikan tanda SHAP.
     if tier == 'C':
         return FAKTA_MEDIS[fitur]['override']
 
@@ -922,10 +940,13 @@ def _teks_objektif(fitur: str, shap_val: float, persen: float, pf: dict) -> str:
     desk = _deskripsi_nilai(fitur, pf)
     kategori = kategori_magnitudo(persen)
 
-    # Override arah untuk is_smoker: JANGAN pernah menyebut "menurunkan".
-    if TIER.get(fitur) == 'C' or persen < 3:
+    # Override arah untuk Tier C: JANGAN pernah menyebut "menurunkan".
+    if persen < 3:
         return (f"{_cap(nama)} Anda {desk} memiliki pengaruh yang "
                 f"dapat diabaikan pada prediksi ini (kontribusi {persen:.1f}%).")
+    if TIER.get(fitur) == 'C':
+        return (f"{_cap(nama)} Anda {desk} turut diperhitungkan model "
+                f"pada prediksi ini (kontribusi {persen:.1f}%).")
 
     arah = "meningkatkan" if shap_val > 0 else "menurunkan"
     return (f"{_cap(nama)} Anda {desk} memiliki pengaruh {kategori} "
@@ -937,14 +958,15 @@ def _teks_objektif(fitur: str, shap_val: float, persen: float, pf: dict) -> str:
 # 4. SARAN GAYA HIDUP (dipicu KONDISI KLINIS, bukan tanda SHAP)
 # ==================================================================
 SARAN_SNIPPET = {
-    'is_smoker':             "berhenti merokok karena memberi manfaat langsung bagi kesehatan pembuluh darah dan tekanan darah",
-    'bmi':                   "menjaga berat badan melalui penurunan kalori bertahap serta aktivitas fisik ringan hingga sedang seperti jalan kaki atau berenang",
+    'has_tobacco':           "berhenti merokok atau mengonsumsi tembakau karena memberi manfaat langsung bagi kesehatan pembuluh darah dan tekanan darah",
+    'bmi':                   "menjaga berat badan melalui penurunan kalori bertahap serta pola makan seimbang",
+    'active_status':         "rutin melakukan aktivitas fisik sedang seperti jalan cepat, bersepeda, atau berenang minimal 150 menit per minggu",
+    'diet':                  "mengurangi gorengan, mi instan, dan makanan cepat saji yang tinggi garam dan lemak, serta memperbanyak sayur dan buah",
     'has_high_cholesterol':  "membatasi asupan lemak jenuh dan memperbanyak serat dari sayur, buah, serta biji-bijian utuh",
     'has_diabetes':          "mengelola kadar gula darah dengan membatasi konsumsi gula dan karbohidrat olahan",
-    'sleep':                 "memperbaiki kualitas tidur dengan jadwal tidur yang teratur serta membatasi kafein dan paparan layar sebelum tidur",
 }
 # Urutan prioritas klinis (maks. 3 dipakai agar tetap 2-3 kalimat).
-PRIORITAS_SARAN = ['is_smoker', 'bmi', 'has_high_cholesterol', 'has_diabetes', 'sleep']
+PRIORITAS_SARAN = ['has_tobacco', 'bmi', 'active_status', 'diet', 'has_high_cholesterol', 'has_diabetes']
 SARAN_FALLBACK = "mempertahankan pola hidup sehat saat ini berupa pola makan seimbang, aktivitas fisik teratur, dan tidur yang cukup"
 SARAN_PENUTUP = "serta berkonsultasi dengan tenaga kesehatan untuk pemeriksaan dan penanganan lebih lanjut"
 
@@ -952,17 +974,18 @@ SARAN_PENUTUP = "serta berkonsultasi dengan tenaga kesehatan untuk pemeriksaan d
 def _pemicu_saran(pf: dict) -> list:
     """Daftar faktor termodifikasi yang benar-benar tidak sehat pada pasien ini."""
     picu = []
-    if pf.get('is_smoker') == 1:
-        picu.append('is_smoker')
+    if pf.get('has_tobacco') == 1:
+        picu.append('has_tobacco')
     if pf.get('bmi') is not None and pf['bmi'] >= 25:
         picu.append('bmi')
+    if pf.get('active_status') == 0:
+        picu.append('active_status')
+    if 1 in (pf.get('has_fried_food'), pf.get('has_noodles'), pf.get('has_fast_food')):
+        picu.append('diet')
     if pf.get('has_high_cholesterol') == 1:
         picu.append('has_high_cholesterol')
     if pf.get('has_diabetes') == 1:
         picu.append('has_diabetes')
-    sd, sq = pf.get('sleep_disturbance'), pf.get('sleep_quality')
-    if (sd is not None and sd >= 4) or (sq is not None and sq <= 2):
-        picu.append('sleep')
     # urutkan menurut prioritas klinis, batasi 3
     picu = [f for f in PRIORITAS_SARAN if f in picu][:3]
     return picu
@@ -989,7 +1012,7 @@ def bangun_saran_deterministik(pf: dict) -> str:
 def _saran_llm(pf: dict) -> str:
     """LLM merangkai ulang saran deterministik agar lebih luwes; TIDAK menambah fakta."""
     picu = _pemicu_saran(pf)
-    target = [NAME_MAP[f] if f != 'sleep' else 'kualitas tidur' for f in picu]
+    target = [NAME_MAP[f] if f != 'diet' else 'pola makan' for f in picu]
     materi = bangun_saran_deterministik(pf)
 
     if client is None:
@@ -1033,7 +1056,7 @@ def generate_clinical_narrative(patient_features: dict,
                                 use_llm: bool = True,
                                 as_dict: bool = False):
     """
-    patient_features : nilai mentah fitur pasien (age, bmi, is_smoker, dst).
+    patient_features : nilai mentah fitur pasien (age, bmi, has_tobacco, dst).
     shap_values      : nilai SHAP per fitur (log-odds) untuk pasien ini.
 
     Secara default mengembalikan STRING narasi utuh (kompatibel dengan frontend
@@ -1084,23 +1107,30 @@ def format_narasi(hasil: dict) -> str:
 # 7. BLOK TESTING LOKAL
 # ==================================================================
 if __name__ == "__main__":
-    print("\n--- TESTING NARASI (data individu index 0) ---\n")
+    print("\n--- TESTING NARASI ---\n")
 
-    # Individu index 0 pada dataset (pria 59 th, IMT 24,1, perokok, tidur buruk).
+    # Pria 59 th, IMT 24,1, pengguna tembakau, kurang aktif, sering gorengan.
     fitur_pasien = {
-        'age': 59, 'is_female': 0, 'bmi': 24.135, 'is_smoker': 1,
-        'has_diabetes': 0, 'has_high_cholesterol': 0,
-        'sleep_quality': 2, 'sleep_disturbance': 1,
+        'age': 59, 'is_female': 0, 'bmi': 24.135, 'has_tobacco': 1,
+        'has_diabetes': 0, 'has_high_cholesterol': 0, 'has_kidney_disease': 0,
+        'has_stroke': 0, 'has_fried_food': 1, 'has_noodles': 0,
+        'has_fast_food': 0, 'active_status': 0,
     }
-    # Nilai SHAP (log-odds) dari summary.json.
+    # Nilai SHAP ilustratif (log-odds); tembakau sengaja negatif seperti pola model.
     shap = {
-        'age': 1.0392, 'is_female': 0.09318, 'bmi': 0.16150, 'is_smoker': -0.02001,
-        'has_diabetes': -0.007571, 'has_high_cholesterol': -0.011011,
-        'sleep_quality': -0.094783, 'sleep_disturbance': 0.002837,
+        'age': 1.04, 'is_female': 0.17, 'bmi': 0.16, 'has_tobacco': -0.40,
+        'has_diabetes': -0.005, 'has_high_cholesterol': -0.011, 'has_kidney_disease': 0.003,
+        'has_stroke': -0.012, 'has_fried_food': -0.007, 'has_noodles': -0.01,
+        'has_fast_food': 0.007, 'active_status': 0.054,
     }
 
     hasil = generate_clinical_narrative(
         fitur_pasien, shap, risk_score=0.7619, risk_status="High Risk", use_llm=False
     )
     print(hasil)  # default: STRING (kompatibel dengan frontend)
-    print("\n--- SELESAI ---")
+
+    # Guardrail Tier C: tembakau tidak boleh pernah disebut menurunkan risiko.
+    assert "Konsumsi tembakau Anda (ya) turut diperhitungkan model" in hasil
+    assert "menurunkan risiko" not in hasil.split("tembakau Anda")[1].split("\n")[0]
+    assert "berhenti merokok" in hasil and "aktivitas fisik sedang" in hasil and "gorengan" in hasil
+    print("\n--- SELESAI (assert OK) ---")
