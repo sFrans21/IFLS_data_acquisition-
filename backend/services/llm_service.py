@@ -752,7 +752,7 @@ except Exception:  # pragma: no cover
 # 0. KONFIGURASI KLIEN (Groq via SDK OpenAI)
 # ==================================================================
 client = None
-LLM_MODEL = "llama-3.1-8b-instant"
+LLM_MODEL = "openai/gpt-oss-20b"  # pengganti resmi llama-3.1-8b-instant (dihentikan Groq 16 Agu 2026)
 
 if _DEPS_OK:
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
