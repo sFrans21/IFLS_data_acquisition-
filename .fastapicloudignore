@@ -1,0 +1,11 @@
+# Hanya API yang diunggah ke FastAPI Cloud; data riset & notebook tetap lokal.
+/*
+!/pyproject.toml
+!/backend/
+/backend/*
+!/backend/api_server.py
+!/backend/services/
+!/backend/models/
+/backend/models/saved_models/*
+!/backend/models/saved_models/catboost_hipertensi_model.pkl
+!/backend/models/saved_models/imputation_values.json

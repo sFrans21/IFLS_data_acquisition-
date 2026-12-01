@@ -1,0 +1,20 @@
+# Deploy backend ke FastAPI Cloud: jalankan `fastapi deploy` dari folder ini.
+[project]
+name = "hypertensai-backend"
+version = "1.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi[standard]==0.135.2",
+    "pydantic==2.12.5",
+    "joblib==1.5.3",
+    "numpy==2.4.3",
+    "pandas==3.0.1",
+    "scikit-learn==1.8.0",
+    "catboost==1.2.10",
+    "shap==0.51.0",
+    "openai==2.36.0",
+    "python-dotenv==1.2.2",
+]
+
+[tool.fastapi]
+entrypoint = "backend.api_server:app"
